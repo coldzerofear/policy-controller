@@ -6,7 +6,7 @@
 #   scripts/build-and-deploy.sh build-harbor.alauda.cn/zjrcu   # 用内部 Harbor
 #
 # 前置依赖(执行人本地装好):
-#   - go 1.25+
+#   - go 1.27.3+ (must match the go directive in go.mod)
 #   - ko (go install github.com/google/ko@latest)
 #   - kubectl(已 kubeconfig 到目标集群)
 #   - 已经 ko login / docker login 过目标 registry
