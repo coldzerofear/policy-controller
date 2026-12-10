@@ -276,7 +276,7 @@ func (r *Reconciler) inlinePolicies(ctx context.Context, cip *v1alpha1.ClusterIm
 			if att.Policy != nil && att.Policy.Remote != nil {
 				err := r.inlinePolicyURL(ctx, att.Policy)
 				if err != nil {
-					logging.FromContext(ctx).Errorf("Failed to read policy url %s: %v", cip.Spec.Policy.Remote.URL.String(), err)
+					logging.FromContext(ctx).Errorf("Failed to read policy url %s: %v", att.Policy.Remote.URL.String(), err)
 					return err
 				}
 			}
@@ -307,7 +307,7 @@ func (r *Reconciler) inlinePolicyURL(ctx context.Context, policyRef *v1alpha1.Po
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return fmt.Errorf("failed to fetch content from policy url with code %q", resp.StatusCode)
+		return fmt.Errorf("failed to fetch content from policy url with code %d", resp.StatusCode)
 	}
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {

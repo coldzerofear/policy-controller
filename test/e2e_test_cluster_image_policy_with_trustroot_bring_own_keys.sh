@@ -17,6 +17,9 @@
 
 set -ex
 
+# These fixtures exercise legacy signatures against the local Sigstore services.
+# Keep their format and service selection explicit with Cosign v3.
+
 if [[ -z "${OIDC_TOKEN}" ]]; then
   if [[ -z "${ISSUER_URL}" ]]; then
     echo "Must specify either env variable OIDC_TOKEN or ISSUER_URL"
@@ -121,6 +124,8 @@ sed -i'' -e "s@FULCIO_CERT_CHAIN@${FULCIO_CERT_CHAIN}@g" ./test/testdata/trustro
 sed -i'' -e "s@REKOR_PUBLIC_KEY@${REKOR_PUBLIC_KEY}@g" ./test/testdata/trustroot/e2e/bring-your-own-keys.yaml
 sed -i'' -e "s@CTFE_PUBLIC_KEY@${CTFE_PUBLIC_KEY}@g" ./test/testdata/trustroot/e2e/bring-your-own-keys.yaml
 kubectl apply -f ./test/testdata/trustroot/e2e/bring-your-own-keys.yaml
+# Wait for the reconciler to write the TrustRoot into the webhook ConfigMap.
+kubectl wait --for=condition=Ready trustroot --all --timeout=2m
 
 # allow things to propagate
 sleep 5
@@ -135,9 +140,9 @@ echo '::endgroup::'
 # Create attestation and it should pass.
 echo '::group:: Create one keyless attestation and verify it'
 echo -n 'foobar e2e test' > ./predicate-file-custom
-cosign attest --predicate ./predicate-file-custom --fulcio-url ${FULCIO_URL} --rekor-url ${REKOR_URL} --allow-insecure-registry --yes ${demoimage} --identity-token ${OIDC_TOKEN}
+cosign attest --use-signing-config=false --new-bundle-format=false --predicate ./predicate-file-custom --fulcio-url ${FULCIO_URL} --rekor-url ${REKOR_URL} --allow-insecure-registry --yes ${demoimage} --identity-token ${OIDC_TOKEN}
 
-cosign verify-attestation --type=custom --rekor-url ${REKOR_URL} --allow-insecure-registry --certificate-identity-regexp='.*'  --certificate-oidc-issuer-regexp='.*' ${demoimage}
+cosign verify-attestation --new-bundle-format=false --type=custom --rekor-url ${REKOR_URL} --allow-insecure-registry --certificate-identity-regexp='.*'  --certificate-oidc-issuer-regexp='.*' ${demoimage}
 echo '::endgroup::'
 
 echo '::group:: test job success'
