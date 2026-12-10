@@ -23,13 +23,13 @@ import (
 //     tag-based fallback, the same discovery upstream uses).
 //  2. For each signature:
 //     a. Pre-gate: the sig's annotations must declare zjrcu.gm/alg = SM2-with-SM3
-//        and match the CIP's expected signer triple. Rejects unauthorized
-//        signers before any HSM round-trip.
+//     and match the CIP's expected signer triple. Rejects unauthorized
+//     signers before any HSM round-trip.
 //     b. Read the SM2 signature bytes (prefer the zjrcu.gm/signature annotation,
-//        fall back to the cosign-standard base64 sig — both are written by gmctl).
+//     fall back to the cosign-standard base64 sig — both are written by gmctl).
 //     c. Simple Signing replay check: payload's
-//        critical.image.docker-manifest-digest must equal the image's digest.
-//        Prevents a valid sig from image A being reused on image B.
+//     critical.image.docker-manifest-digest must equal the image's digest.
+//     Prevents a valid sig from image A being reused on image B.
 //     d. Cache lookup before the HSM call (Phase 2 — bounded TTL LRU).
 //     e. SM3-hash payload + POST (sm3Hash, sig, signer-triple) to HSM /sm2/verify.
 //     f. On positive HSM result, populate the cache and record the sig as verified.

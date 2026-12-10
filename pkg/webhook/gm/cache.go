@@ -3,6 +3,8 @@ package gm
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"io"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -107,20 +109,18 @@ func (cache *Cache) Stats() (hits, misses uint64) {
 // bytes) and to avoid any ambiguity from concatenation collisions.
 func cacheKey(sig []byte, signer SignerTriple) string {
 	h := sha256.New()
-	h.Write(sig)
 	// length-prefixed components so "ab|cd" can't collide with "abc|d"
+	writeLen(h, sig)
 	writeLen(h, []byte(signer.AppID))
 	writeLen(h, []byte(signer.NodeID))
 	writeLen(h, []byte(signer.UserID))
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func writeLen(h interface{ Write([]byte) (int, error) }, b []byte) {
-	var lenBuf [4]byte
-	lenBuf[0] = byte(len(b) >> 24)
-	lenBuf[1] = byte(len(b) >> 16)
-	lenBuf[2] = byte(len(b) >> 8)
-	lenBuf[3] = byte(len(b))
-	_, _ = h.Write(lenBuf[:])
-	_, _ = h.Write(b)
+// writeLen writes b netstring-style ("<decimal length>:" then b). Keys
+// live only in process memory, so the encoding carries no compatibility
+// constraint.
+func writeLen(w io.Writer, b []byte) {
+	_, _ = io.WriteString(w, strconv.Itoa(len(b))+":")
+	_, _ = w.Write(b)
 }
